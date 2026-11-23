@@ -1,0 +1,23 @@
+{
+  "@@locale": "ar",
+  "appTitle": "بنك نوفارا",
+  "home": "الرئيسية",
+  "transactions": "المعاملات",
+  "cards": "البطاقات",
+  "profile": "الملف الشخصي",
+  "settings": "الإعدادات",
+  "language": "اللغة",
+  "helpCentre": "مركز المساعدة",
+  "personalInformation": "المعلومات الشخصية",
+  "accountDetails": "تفاصيل الحساب",
+  "logout": "تسجيل الخروج",
+  "cancel": "إلغاء",
+  "save": "حفظ",
+  "continueText": "متابعة",
+  "availableBalance": "الرصيد المتاح",
+  "transfer": "تحويل",
+  "deposit": "إيداع",
+  "withdrawal": "سحب",
+  "savings": "المدخرات",
+  "notifications": "الإشعارات"
+}

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "950630381396",
+    "project_id": "novara-bank-e7f28",
+    "storage_bucket": "novara-bank-e7f28.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:950630381396:android:fc1c9d09c4d6892bcbbac1",
+        "android_client_info": {
+          "package_name": "Com.emmanuel.novarabank"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDscOuC_YcAvKRKOPCBe6amYRtu6NOImpE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:950630381396:android:eca1716040f77d88cbbac1",
+        "android_client_info": {
+          "package_name": "com.flexfintech.mobile.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDscOuC_YcAvKRKOPCBe6amYRtu6NOImpE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

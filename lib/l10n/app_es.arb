@@ -1,0 +1,23 @@
+{
+  "@@locale": "es",
+  "appTitle": "Banco Novara",
+  "home": "Inicio",
+  "transactions": "Transacciones",
+  "cards": "Tarjetas",
+  "profile": "Perfil",
+  "settings": "Configuración",
+  "language": "Idioma",
+  "helpCentre": "Centro de ayuda",
+  "personalInformation": "Información personal",
+  "accountDetails": "Detalles de la cuenta",
+  "logout": "Cerrar sesión",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "continueText": "Continuar",
+  "availableBalance": "Saldo disponible",
+  "transfer": "Transferencia",
+  "deposit": "Depósito",
+  "withdrawal": "Retirada",
+  "savings": "Ahorros",
+  "notifications": "Notificaciones"
+}

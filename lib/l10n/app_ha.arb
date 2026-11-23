@@ -1,0 +1,23 @@
+{
+  "@@locale": "ha",
+  "appTitle": "Bankin Novara",
+  "home": "Gida",
+  "transactions": "Ma'amaloli",
+  "cards": "Katuna",
+  "profile": "Bayanan martaba",
+  "settings": "Saituna",
+  "language": "Harshe",
+  "helpCentre": "Cibiyar taimako",
+  "personalInformation": "Bayanan mutum",
+  "accountDetails": "Bayanan asusu",
+  "logout": "Fita",
+  "cancel": "Soke",
+  "save": "Ajiye",
+  "continueText": "Ci gaba",
+  "availableBalance": "Kuɗin da ke akwai",
+  "transfer": "Canja wurin kuɗi",
+  "deposit": "Ajiya",
+  "withdrawal": "Cire kuɗi",
+  "savings": "Tanadi",
+  "notifications": "Sanarwa"
+}

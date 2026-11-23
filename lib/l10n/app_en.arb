@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "appTitle": "Novara Bank",
+  "home": "Home",
+  "transactions": "Transactions",
+  "cards": "Cards",
+  "profile": "Profile",
+  "settings": "Settings",
+  "language": "Language",
+  "helpCentre": "Help Centre",
+  "personalInformation": "Personal Information",
+  "accountDetails": "Account Details",
+  "logout": "Log Out",
+  "cancel": "Cancel",
+  "save": "Save",
+  "continueText": "Continue",
+  "availableBalance": "Available Balance",
+  "transfer": "Transfer",
+  "deposit": "Deposit",
+  "withdrawal": "Withdrawal",
+  "savings": "Savings",
+  "notifications": "Notifications"
+}
