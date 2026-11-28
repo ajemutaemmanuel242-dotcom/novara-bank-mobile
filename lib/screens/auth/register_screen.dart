@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../network/api_service.dart';
@@ -48,8 +47,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor:
-              isError ? Colors.red.shade700 : Colors.green.shade700,
+          backgroundColor: isError
+              ? Colors.red.shade700
+              : Colors.green.shade700,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -67,10 +67,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_acceptedTerms) {
-      _showMessage(
-        'Please accept the Terms and Conditions.',
-        isError: true,
-      );
+      _showMessage('Please accept the Terms and Conditions.', isError: true);
       return;
     }
 
@@ -110,11 +107,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await Navigator.pushNamed(
         context,
         '/otp-verification',
-        arguments: {
-          'name': name,
-          'email': email,
-          'phone': phone,
-        },
+        arguments: {'name': name, 'email': email, 'phone': phone},
       );
     } catch (error) {
       if (!mounted) return;
@@ -147,30 +140,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // NOVARA BANK BRAND
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: primaryColor,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_rounded,
-                        color: goldColor,
-                        size: 32,
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    const Text(
-                      'NOVARA BANK',
-                      style: TextStyle(
-                        color: primaryColor,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 2,
+                    Center(
+                      child: Image.asset(
+                        'assets/images/novara_bank_logo.png',
+                        width: 200,
+                        height: 200,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Novara Bank',
                       ),
                     ),
 
@@ -224,9 +200,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       validator: (value) {
                         final email = (value ?? '').trim();
 
-                        if (!RegExp(
-                          r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                        ).hasMatch(email)) {
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(email)) {
                           return 'Enter a valid email address';
                         }
 
@@ -245,15 +220,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       validator: (value) {
                         final phone = (value ?? '').trim();
 
-                        if (!RegExp(r'^[+0-9()\-\s]{7,20}$')
-                            .hasMatch(phone)) {
+                        if (!RegExp(r'^[+0-9()\-\s]{7,20}$').hasMatch(phone)) {
                           return 'Enter a valid phone number';
                         }
 
-                        final digits = phone.replaceAll(
-                          RegExp(r'\D'),
-                          '',
-                        );
+                        final digits = phone.replaceAll(RegExp(r'\D'), '');
 
                         if (digits.length < 7 || digits.length > 15) {
                           return 'Phone number must contain 7–15 digits';
@@ -363,8 +334,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor:
-                              primaryColor.withValues(alpha: 0.6),
+                          disabledBackgroundColor: primaryColor.withValues(
+                            alpha: 0.6,
+                          ),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
@@ -476,39 +448,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
           enableSuggestions: !obscureText,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: Icon(
-              icon,
-              color: const Color(0xFF7B879C),
-            ),
+            prefixIcon: Icon(icon, color: const Color(0xFF7B879C)),
             suffixIcon: suffix,
             filled: true,
             fillColor: Colors.white,
-            hintStyle: const TextStyle(
-              color: Color(0xFFA1A9B8),
-              fontSize: 14,
-            ),
+            hintStyle: const TextStyle(color: Color(0xFFA1A9B8), fontSize: 14),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 17,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Color(0xFFE1E6EF),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE1E6EF)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Color(0xFFE1E6EF),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE1E6EF)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: goldColor,
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: goldColor, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -516,10 +475,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Colors.red,
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: Colors.red, width: 1.5),
             ),
           ),
         ),

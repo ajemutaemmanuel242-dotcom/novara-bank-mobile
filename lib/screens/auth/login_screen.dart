@@ -20,9 +20,11 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isLoading = false;
 
-  static const Color backgroundColor = Color(0xFF0B1020);
-  static const Color primaryColor = Color(0xFF7EA5FF);
-  static const Color cardColor = Color(0xFF151C30);
+  static const Color backgroundColor = Color(0xFFF5F7FA);
+  static const Color primaryColor = Color(0xFF071426);
+  static const Color goldColor = Color(0xFFD6B36A);
+  static const Color textColor = Color(0xFF17213A);
+  static const Color mutedColor = Color(0xFF737D91);
 
   @override
   void dispose() {
@@ -55,18 +57,14 @@ class _LoginScreenState extends State<LoginScreen> {
       final token = result['token'];
 
       if (token is! String || token.isEmpty) {
-        throw Exception(
-          'The server did not return an authentication token.',
-        );
+        throw Exception('The server did not return an authentication token.');
       }
 
       // ========================================================
       // REGISTER DEVICE FOR FIREBASE PUSH NOTIFICATIONS
       // ========================================================
 
-      unawaited(
-        NotificationService.instance.registerDevice(token),
-      );
+      unawaited(NotificationService.instance.registerDevice(token));
 
       setState(() => _isLoading = false);
 
@@ -84,10 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushReplacementNamed(
         context,
         '/home',
-        arguments: {
-          'token': token,
-          'user': result['user'],
-        },
+        arguments: {'token': token, 'user': result['user']},
       );
     } catch (error) {
       if (!mounted) return;
@@ -98,10 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
       message = message.replaceFirst('Exception: ', '');
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Colors.redAccent,
-        ),
+        SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
       );
     }
   }
@@ -115,80 +107,67 @@ class _LoginScreenState extends State<LoginScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+              constraints: const BoxConstraints(maxWidth: 460),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Center(
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: primaryColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: const Icon(
-                          Icons.account_balance_rounded,
-                          color: primaryColor,
-                          size: 38,
-                        ),
+                      child: Image.asset(
+                        'assets/images/novara_bank_logo.png',
+                        width: 200,
+                        height: 200,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Novara Bank',
                       ),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 24),
 
                     const Text(
                       'Welcome Back',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 30,
+                        color: textColor,
+                        fontSize: 29,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
 
                     const Text(
                       'Log in securely to access your account.',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 15,
-                      ),
+                      style: TextStyle(color: mutedColor, fontSize: 15),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 30),
 
                     const Text(
                       'Email address',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF25304A),
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
 
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 8),
 
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      autofillHints: const [
-                        AutofillHints.email,
-                      ],
-                      style: const TextStyle(
-                        color: Colors.white,
-                      ),
+                      autofillHints: const [AutofillHints.email],
+                      style: const TextStyle(color: textColor),
                       decoration: _inputDecoration(
                         hint: 'you@example.com',
                         icon: Icons.email_outlined,
                       ),
                       validator: (value) {
                         if (value == null ||
-                            !RegExp(
-                              r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                            ).hasMatch(value.trim())) {
+                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                .hasMatch(value.trim())) {
                           return 'Enter a valid email address';
                         }
 
@@ -196,48 +175,45 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
 
                     const Text(
                       'Password',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF25304A),
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
 
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 8),
 
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
-                      autofillHints: const [
-                        AutofillHints.password,
-                      ],
-                      style: const TextStyle(
-                        color: Colors.white,
-                      ),
+                      autofillHints: const [AutofillHints.password],
+                      style: const TextStyle(color: textColor),
                       onFieldSubmitted: (_) => _login(),
-                      decoration: _inputDecoration(
-                        hint: 'Enter your password',
-                        icon: Icons.lock_outline,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword =
-                                  !_obscurePassword;
-                            });
-                          },
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                            color: Colors.white60,
+                      decoration:
+                          _inputDecoration(
+                            hint: 'Enter your password',
+                            icon: Icons.lock_outline,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: Color(0xFF7B879C),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Enter your password';
@@ -277,9 +253,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: _isLoading ? null : _login,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
-                          foregroundColor: backgroundColor,
-                          disabledBackgroundColor:
-                              primaryColor.withValues(alpha: 0.5),
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: primaryColor.withValues(
+                            alpha: 0.6,
+                          ),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
@@ -291,7 +268,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 height: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: backgroundColor,
+                                  color: goldColor,
                                 ),
                               )
                             : const Text(
@@ -309,21 +286,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Divider(
-                            color: Colors.white.withValues(
-                              alpha: 0.15,
-                            ),
-                          ),
+                          child: Divider(color: const Color(0xFFE1E6EF)),
                         ),
 
                         const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 12,
-                          ),
+                          padding: EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
                             'NEW HERE?',
                             style: TextStyle(
-                              color: Colors.white54,
+                              color: mutedColor,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -331,11 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
 
                         Expanded(
-                          child: Divider(
-                            color: Colors.white.withValues(
-                              alpha: 0.15,
-                            ),
-                          ),
+                          child: Divider(color: const Color(0xFFE1E6EF)),
                         ),
                       ],
                     ),
@@ -345,24 +312,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     Center(
                       child: Wrap(
                         alignment: WrapAlignment.center,
-                        crossAxisAlignment:
-                            WrapCrossAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text(
                             "Don't have an account? ",
-                            style: TextStyle(
-                              color: Colors.white70,
-                            ),
+                            style: TextStyle(color: mutedColor),
                           ),
 
                           TextButton(
                             onPressed: _isLoading
                                 ? null
                                 : () {
-                                    Navigator.pushNamed(
-                                      context,
-                                      '/register',
-                                    );
+                                    Navigator.pushNamed(context, '/register');
                                   },
                             child: const Text(
                               'Create Account',
@@ -373,6 +334,19 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    const Center(
+                      child: Text(
+                        'Banking Without Boundaries',
+                        style: TextStyle(
+                          color: mutedColor,
+                          fontSize: 12,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ],
@@ -395,50 +369,30 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Colors.white38,
-      ),
-      prefixIcon: Icon(
-        icon,
-        color: Colors.white60,
-      ),
+      hintStyle: const TextStyle(color: Color(0xFFA1A9B8), fontSize: 14),
+      prefixIcon: Icon(icon, color: const Color(0xFF7B879C)),
       filled: true,
-      fillColor: cardColor,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 18,
-      ),
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFF29334A),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFE1E6EF)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFF29334A),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFE1E6EF)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: primaryColor,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: goldColor, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.redAccent,
-        ),
+        borderSide: const BorderSide(color: Colors.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.redAccent,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Colors.red, width: 1.5),
       ),
     );
   }
