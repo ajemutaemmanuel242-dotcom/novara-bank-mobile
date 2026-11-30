@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -10,7 +10,7 @@ import 'pin_dialog.dart';
 // Chrome / iOS simulator: localhost
 // Android emulator: 10.0.2.2
 // Real phone: your PC IP / live URL
-const String _apiBase = 'http://localhost:5000/api';
+const String _apiBase = 'https://novara-bank-backend.onrender.com/api';
 
 class DepositScreen extends StatefulWidget {
   const DepositScreen({super.key});
@@ -158,6 +158,86 @@ class _DepositScreenState extends State<DepositScreen> {
       }
 
       final depositId = deposit['id'];
+      final depositReference =
+          (deposit['reference'] ?? deposit['id']).toString();
+
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE6F5EC),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_circle,
+                      color: Color(0xFF16834A),
+                      size: 52,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Deposit Request Successful',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Your deposit request has been submitted successfully. '
+                    'Administrator approval and payment confirmation are still required.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.black54,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  _depositDetailRow(
+                    'Amount',
+                    '₦${_amountController.text.trim()}',
+                  ),
+                  _depositDetailRow(
+                    'Payment method',
+                    _methods[_method] ?? _method,
+                  ),
+                  _depositDetailRow('Reference', depositReference),
+                  _depositDetailRow('Status', 'Successful'),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(dialogContext);
+                      },
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+      if (!mounted) return;
+
       var paymentLink = body['paymentLink'] as String?;
 
       if (paymentLink == null || paymentLink.isEmpty) {
@@ -230,6 +310,30 @@ class _DepositScreenState extends State<DepositScreen> {
     }
   }
 
+  Widget _depositDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: Colors.black54),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   Future<Map<String, dynamic>?> _waitForCheckout(dynamic depositId) async {
     for (var i = 0; i < 45; i++) {
       await Future.delayed(const Duration(seconds: 4));
@@ -370,7 +474,7 @@ class _DepositScreenState extends State<DepositScreen> {
                 ),
                 decoration: _inputDecoration(
                   label: 'Enter amount',
-                  prefix: '₦ ',
+                  prefix: 'â‚¦ ',
                 ),
                 validator: (value) {
                   final text = value?.trim() ?? '';

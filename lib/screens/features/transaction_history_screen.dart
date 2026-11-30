@@ -15,10 +15,12 @@ class TransactionsScreen extends StatefulWidget {
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
-  static const Color primary = Color(0xFF145C42);
-  static const Color background = Color(0xFFF5F7F6);
+  // Novara Bank colours
+  static const Color primary = Color(0xFF071426);
+  static const Color gold = Color(0xFFD6B36A);
+  static const Color background = Color(0xFFF5F7FA);
   static const Color textDark = Color(0xFF202923);
-  static const Color textGrey = Color(0xFF7B857F);
+  static const Color textGrey = Color(0xFF7A8494);
   static const Color borderColor = Color(0xFFE7ECE8);
 
   static const int _pageSize = 20;
@@ -215,14 +217,35 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         '${two(parsed.hour)}:${two(parsed.minute)}';
   }
 
+  String? _name(dynamic value) {
+    final result = (value ?? '').toString().trim();
+    return result.isEmpty ? null : result;
+  }
+
   String _typeLabel(String type) {
     switch (type) {
+      case 'novara_transfer_out':
+        return 'Novara transfer';
+      case 'novara_transfer_in':
+        return 'Novara transfer';
+      case 'external_transfer':
+        return 'Bank transfer';
       case 'savings_deposit':
         return 'Savings deposit';
       case 'savings_withdrawal':
         return 'Savings withdrawal';
       case 'automatic_savings':
         return 'Automatic savings';
+      case 'airtime_purchase':
+        return 'Airtime purchase';
+      case 'data_purchase':
+        return 'Data purchase';
+      case 'bill_payment':
+        return 'Bill payment';
+      case 'withdrawal':
+        return 'Withdrawal';
+      case 'deposit':
+        return 'Deposit';
       default:
         final words = type.replaceAll('_', ' ').trim();
 
@@ -230,6 +253,34 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
         return words[0].toUpperCase() + words.substring(1);
     }
+  }
+
+  String _transactionTitle(Map<String, dynamic> item) {
+    final type = (item['transaction_type'] ?? '').toString();
+
+    final sender = _name(item['sender_name']);
+    final receiver = _name(item['receiver_name']);
+
+    if (type == 'novara_transfer_out' ||
+        type == 'external_transfer') {
+      if (receiver != null) {
+        return 'Transfer to $receiver';
+      }
+
+      return type == 'external_transfer'
+          ? 'Bank transfer'
+          : 'Novara transfer';
+    }
+
+    if (type == 'novara_transfer_in') {
+      if (sender != null) {
+        return 'Transfer from $sender';
+      }
+
+      return 'Novara transfer received';
+    }
+
+    return _typeLabel(type);
   }
 
   IconData _typeIcon(String type) {
@@ -240,25 +291,45 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         return Icons.account_balance_wallet_rounded;
       case 'automatic_savings':
         return Icons.autorenew_rounded;
+      case 'novara_transfer_in':
+        return Icons.call_received_rounded;
+      case 'novara_transfer_out':
+      case 'external_transfer':
+        return Icons.call_made_rounded;
+      case 'airtime_purchase':
+        return Icons.phone_android_rounded;
+      case 'data_purchase':
+        return Icons.wifi_rounded;
+      case 'withdrawal':
+        return Icons.money_off_rounded;
       default:
         return Icons.receipt_long_rounded;
     }
   }
 
   Color _typeColor(String type) {
-    return type == 'savings_withdrawal'
-        ? const Color(0xFF247449)
-        : primary;
+    switch (type) {
+      case 'novara_transfer_in':
+      case 'savings_deposit':
+        return const Color(0xFF247449);
+      case 'novara_transfer_out':
+      case 'external_transfer':
+      case 'savings_withdrawal':
+        return primary;
+      default:
+        return const Color(0xFF2457A7);
+    }
   }
 
   Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
+    switch (status.trim().toLowerCase()) {
       case 'completed':
       case 'successful':
       case 'success':
         return const Color(0xFF247449);
       case 'pending':
       case 'processing':
+      case 'needs_review':
         return const Color(0xFFB7791F);
       default:
         return Colors.red;
@@ -274,14 +345,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   // ============================================================
-  // DETAIL SHEET
+  // TRANSACTION DETAILS
   // ============================================================
 
   void _showDetails(Map<String, dynamic> item) {
     final type = (item['transaction_type'] ?? '').toString();
-    final status = (item['status'] ?? '').toString();
+    final status = (item['customer_status'] ?? item['status'] ?? '').toString();
     final description = (item['description'] ?? '').toString().trim();
-    final recipient =
+
+    final sender = _name(item['sender_name']);
+    final receiver = _name(item['receiver_name']);
+
+    final recipientAccount =
         (item['recipient_account_number'] ?? '').toString().trim();
 
     showModalBottomSheet<void>(
@@ -289,12 +364,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(26),
+        ),
       ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+            padding: const EdgeInsets.fromLTRB(22, 14, 22, 26),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -310,59 +387,144 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 22),
+
+                  const SizedBox(height: 24),
+
                   Center(
                     child: Column(
                       children: [
                         Container(
-                          height: 58,
-                          width: 58,
+                          height: 62,
+                          width: 62,
                           decoration: BoxDecoration(
-                            color: _typeColor(type).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(18),
+                            color: gold.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                           child: Icon(
                             _typeIcon(type),
-                            color: _typeColor(type),
-                            size: 29,
+                            color: primary,
+                            size: 30,
                           ),
                         ),
-                        const SizedBox(height: 14),
+
+                        const SizedBox(height: 15),
+
                         Text(
                           _money(item['amount'], item['currency']),
                           style: const TextStyle(
-                            color: textDark,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
+                            color: primary,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
-                        const SizedBox(height: 6),
+
+                        const SizedBox(height: 7),
+
                         Text(
-                          _typeLabel(type),
+                          _transactionTitle(item),
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: textGrey,
                             fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+
+                        const SizedBox(height: 13),
+
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _statusColor(status).withValues(
+                              alpha: 0.10,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            _statusLabel(status),
+                            style: TextStyle(
+                              color: _statusColor(status),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+
+                  const SizedBox(height: 25),
+
                   const Divider(height: 1),
-                  _detailRow(
-                    'Status',
-                    _statusLabel(status),
-                    valueColor: _statusColor(status),
-                  ),
-                  _detailRow('Date', _date(item['created_at'])),
+
+                  if (sender != null || receiver != null) ...[
+                    const SizedBox(height: 20),
+
+                    const Text(
+                      'TRANSFER INFORMATION',
+                      style: TextStyle(
+                        color: textGrey,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    if (sender != null)
+                      _detailRow('Sender', sender),
+
+                    if (receiver != null)
+                      _detailRow('Receiver', receiver),
+
+                    const SizedBox(height: 8),
+                    const Divider(height: 1),
+                  ],
+
+                  const SizedBox(height: 8),
+
+                  _detailRow('Transaction type', _typeLabel(type)),
+
+                  _detailRow('Date and time', _date(item['created_at'])),
+
                   _detailRow(
                     'Reference',
                     (item['reference'] ?? '-').toString(),
                   ),
+
+                  if (recipientAccount.isNotEmpty)
+                    _detailRow('Recipient account', recipientAccount),
+
                   if (description.isNotEmpty)
                     _detailRow('Description', description),
-                  if (recipient.isNotEmpty)
-                    _detailRow('Recipient account', recipient),
+
+                  const SizedBox(height: 18),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 49,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Close',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -372,19 +534,27 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  Widget _detailRow(String label, String value, {Color? valueColor}) {
+  Widget _detailRow(
+    String label,
+    String value, {
+    Color? valueColor,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 13),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 120,
+            width: 115,
             child: Text(
               label,
-              style: const TextStyle(color: textGrey, fontSize: 12),
+              style: const TextStyle(
+                color: textGrey,
+                fontSize: 12,
+              ),
             ),
           ),
+
           Expanded(
             child: Text(
               value,
@@ -402,12 +572,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   // ============================================================
-  // LIST
+  // TRANSACTION ITEM
   // ============================================================
 
   Widget _buildItem(Map<String, dynamic> item) {
     final type = (item['transaction_type'] ?? '').toString();
-    final status = (item['status'] ?? '').toString();
+    final status = (item['customer_status'] ?? item['status'] ?? '').toString();
     final color = _typeColor(type);
 
     return InkWell(
@@ -420,60 +590,95 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: primary.withValues(alpha: 0.025),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
             Container(
-              height: 46,
-              width: 46,
+              height: 47,
+              width: 47,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(14),
+                color: color.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(_typeIcon(type), color: color, size: 23),
+              child: Icon(
+                _typeIcon(type),
+                color: color,
+                size: 23,
+              ),
             ),
+
             const SizedBox(width: 13),
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _typeLabel(type),
-                    maxLines: 1,
+                    _transactionTitle(item),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: textDark,
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 4),
+
+                  const SizedBox(height: 5),
+
                   Text(
                     _date(item['created_at']),
-                    style: const TextStyle(color: textGrey, fontSize: 11),
+                    style: const TextStyle(
+                      color: textGrey,
+                      fontSize: 11,
+                    ),
                   ),
+
+                  if (_name(item['reference']) != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      'Ref: ${item['reference']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: textGrey,
+                        fontSize: 9,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
+
             const SizedBox(width: 8),
+
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
                   _money(item['amount'], item['currency']),
                   style: const TextStyle(
-                    color: textDark,
+                    color: primary,
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
+
+                const SizedBox(height: 5),
+
                 Text(
                   _statusLabel(status),
                   style: TextStyle(
                     color: _statusColor(status),
                     fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
@@ -484,14 +689,25 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
+  // ============================================================
+  // EMPTY STATE
+  // ============================================================
+
   Widget _buildEmpty() {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(30),
       children: const [
         SizedBox(height: 90),
-        Icon(Icons.receipt_long_rounded, color: textGrey, size: 52),
+
+        Icon(
+          Icons.receipt_long_rounded,
+          color: textGrey,
+          size: 52,
+        ),
+
         SizedBox(height: 16),
+
         Text(
           'No transactions yet',
           textAlign: TextAlign.center,
@@ -501,15 +717,24 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             fontWeight: FontWeight.w800,
           ),
         ),
+
         SizedBox(height: 8),
+
         Text(
           'Your transaction history will appear here.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: textGrey, fontSize: 12),
+          style: TextStyle(
+            color: textGrey,
+            fontSize: 12,
+          ),
         ),
       ],
     );
   }
+
+  // ============================================================
+  // ERROR STATE
+  // ============================================================
 
   Widget _buildError() {
     return Center(
@@ -523,13 +748,17 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               size: 45,
               color: Colors.redAccent,
             ),
+
             const SizedBox(height: 15),
+
             Text(
               _error ?? 'Something went wrong.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: textDark),
             ),
+
             const SizedBox(height: 15),
+
             ElevatedButton(
               onPressed: _load,
               style: ElevatedButton.styleFrom(
@@ -543,6 +772,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       ),
     );
   }
+
+  // ============================================================
+  // TRANSACTION LIST
+  // ============================================================
 
   Widget _buildList() {
     if (_items.isEmpty) return _buildEmpty();
@@ -576,6 +809,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
+  // ============================================================
+  // BUILD
+  // ============================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -583,11 +820,22 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       appBar: AppBar(
         title: const Text(
           'Transactions',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+          ),
         ),
-        backgroundColor: background,
-        foregroundColor: textDark,
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            onPressed: () => _load(refresh: true),
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh transactions',
+          ),
+        ],
       ),
       body: SafeArea(
         child: _loading

@@ -1,12 +1,13 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 // Chrome / iOS simulator: localhost
 // Android emulator: 10.0.2.2
 // Real phone: your PC IP / live URL
-const String baseUrl = 'http://localhost:5000/api/transfers';
-const String apiRoot = 'http://localhost:5000/api';
+const String baseUrl = 'http://192.168.1.10:5000/api/transfers';
+const String apiRoot = 'http://192.168.1.10:5000/api';
 
 enum TransferMode { novara, local }
 
@@ -16,28 +17,22 @@ class TransferService {
   TransferService(this.authToken);
 
   Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $authToken',
-      };
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $authToken',
+  };
 
   Map<String, dynamic> _decode(http.Response res) {
     try {
       return jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {
-      return {
-        'success': false,
-        'message': 'Unexpected server response',
-      };
+      return {'success': false, 'message': 'Unexpected server response'};
     }
   }
 
   // ---------- Other banks ----------
 
   Future<List<Map<String, dynamic>>> getBanks() async {
-    final res = await http.get(
-      Uri.parse('$baseUrl/banks'),
-      headers: _headers,
-    );
+    final res = await http.get(Uri.parse('$baseUrl/banks'), headers: _headers);
 
     final body = _decode(res);
 
@@ -64,9 +59,7 @@ class TransferService {
     final body = _decode(res);
 
     if (body['success'] != true) {
-      throw Exception(
-        body['message'] ?? 'Could not verify account',
-      );
+      throw Exception(body['message'] ?? 'Could not verify account');
     }
 
     return body['data']['account_name'] as String;
@@ -132,9 +125,7 @@ class TransferService {
     final res = await http.post(
       Uri.parse('$baseUrl/novara/resolve'),
       headers: _headers,
-      body: jsonEncode({
-        'account_number': accountNumber,
-      }),
+      body: jsonEncode({'account_number': accountNumber}),
     );
 
     final body = _decode(res);
@@ -206,8 +197,7 @@ class TransferScreen extends StatefulWidget {
 }
 
 class _TransferScreenState extends State<TransferScreen> {
-  late final TransferService _service =
-      TransferService(widget.authToken);
+  late final TransferService _service = TransferService(widget.authToken);
 
   final _accountCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
@@ -245,9 +235,7 @@ class _TransferScreenState extends State<TransferScreen> {
   void _snack(String msg) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   String _clean(Object e) {
@@ -296,20 +284,17 @@ class _TransferScreenState extends State<TransferScreen> {
 
     final searchCtrl = TextEditingController();
 
-    final selectedBank =
-        await showModalBottomSheet<Map<String, dynamic>>(
+    final selectedBank = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final searchText =
-                searchCtrl.text.trim().toLowerCase();
+            final searchText = searchCtrl.text.trim().toLowerCase();
 
             final filteredBanks = _banks.where((bank) {
-              final name =
-                  bank['name']?.toString().toLowerCase() ?? '';
+              final name = bank['name']?.toString().toLowerCase() ?? '';
 
               return name.contains(searchText);
             }).toList();
@@ -318,9 +303,7 @@ class _TransferScreenState extends State<TransferScreen> {
               height: MediaQuery.of(context).size.height * 0.75,
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: SafeArea(
                 child: Column(
@@ -340,10 +323,7 @@ class _TransferScreenState extends State<TransferScreen> {
                       padding: EdgeInsets.all(20),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.account_balance,
-                            color: Color(0xFF071426),
-                          ),
+                          Icon(Icons.account_balance, color: Color(0xFF071426)),
                           SizedBox(width: 10),
                           Text(
                             'Select your bank',
@@ -357,9 +337,7 @@ class _TransferScreenState extends State<TransferScreen> {
                     ),
 
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: TextField(
                         controller: searchCtrl,
                         autofocus: true,
@@ -408,19 +386,15 @@ class _TransferScreenState extends State<TransferScreen> {
                               itemBuilder: (context, index) {
                                 final bank = filteredBanks[index];
 
-                                final name =
-                                    bank['name'].toString();
+                                final name = bank['name'].toString();
 
-                                final code =
-                                    bank['code'].toString();
+                                final code = bank['code'].toString();
 
-                                final isSelected =
-                                    code == _bankCode;
+                                final isSelected = code == _bankCode;
 
                                 return ListTile(
                                   leading: CircleAvatar(
-                                    backgroundColor:
-                                        const Color(0xFFF0F2F5),
+                                    backgroundColor: const Color(0xFFF0F2F5),
                                     child: const Icon(
                                       Icons.account_balance,
                                       color: Color(0xFF071426),
@@ -443,10 +417,7 @@ class _TransferScreenState extends State<TransferScreen> {
                                           color: Colors.grey,
                                         ),
                                   onTap: () {
-                                    Navigator.pop(
-                                      sheetContext,
-                                      bank,
-                                    );
+                                    Navigator.pop(sheetContext, bank);
                                   },
                                 );
                               },
@@ -496,10 +467,7 @@ class _TransferScreenState extends State<TransferScreen> {
     try {
       final name = modeAtStart == TransferMode.novara
           ? await _service.resolveNovaraAccount(accountNumber)
-          : await _service.resolveBankAccount(
-              accountNumber,
-              bankCodeAtStart!,
-            );
+          : await _service.resolveBankAccount(accountNumber, bankCodeAtStart!);
 
       if (mounted &&
           modeAtStart == _mode &&
@@ -540,7 +508,7 @@ class _TransferScreenState extends State<TransferScreen> {
               autofocus: true,
               obscureText: true,
               keyboardType: TextInputType.number,
-              maxLength: 6,
+              maxLength: 4,
               decoration: const InputDecoration(
                 labelText: 'Transaction PIN',
                 counterText: '',
@@ -574,9 +542,7 @@ class _TransferScreenState extends State<TransferScreen> {
         _accountName == null ||
         amount == null ||
         amount <= 0) {
-      _snack(
-        'Complete all fields and verify the account first',
-      );
+      _snack('Complete all fields and verify the account first');
       return;
     }
 
@@ -607,9 +573,13 @@ class _TransferScreenState extends State<TransferScreen> {
         } else if (status == 'failed') {
           _snack('Transfer request was declined.');
         } else if (status == 'awaiting_approval') {
-          _snack('Transfer is awaiting administrator approval. Check transactions shortly.');
+          _snack(
+            'Transfer is awaiting administrator approval. Check transactions shortly.',
+          );
         } else {
-          _snack('Transfer is awaiting administrator approval. Check transactions shortly.');
+          _snack(
+            'Transfer is awaiting administrator approval. Check transactions shortly.',
+          );
         }
       } else {
         final reference = await _service.localTransfer(
@@ -622,7 +592,9 @@ class _TransferScreenState extends State<TransferScreen> {
           narration: _narrationCtrl.text,
         );
 
-        _snack('Transfer request submitted. Waiting for administrator approval...');
+        _snack(
+          'Transfer request submitted. Waiting for administrator approval...',
+        );
 
         final status = await _waitForFinalStatus(reference);
 
@@ -633,11 +605,11 @@ class _TransferScreenState extends State<TransferScreen> {
             Navigator.pop(context, true);
           }
         } else if (status == 'failed') {
-          _snack(
-            'Transfer failed. Your money has been returned.',
-          );
+          _snack('Transfer failed. Your money has been returned.');
         } else if (status == 'awaiting_approval') {
-          _snack('Transfer is awaiting administrator approval. Check transactions shortly.');
+          _snack(
+            'Transfer is awaiting administrator approval. Check transactions shortly.',
+          );
         } else {
           _snack(
             'Transfer is still processing. Check your transactions shortly.',
@@ -689,9 +661,7 @@ class _TransferScreenState extends State<TransferScreen> {
     final selectedBank = _selectedBank;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Transfer Money'),
-      ),
+      appBar: AppBar(title: const Text('Transfer Money')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -728,12 +698,8 @@ class _TransferScreenState extends State<TransferScreen> {
                 child: InputDecorator(
                   decoration: InputDecoration(
                     labelText: 'Select bank',
-                    prefixIcon: const Icon(
-                      Icons.account_balance,
-                    ),
-                    suffixIcon: const Icon(
-                      Icons.search,
-                    ),
+                    prefixIcon: const Icon(Icons.account_balance),
+                    suffixIcon: const Icon(Icons.search),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -741,8 +707,8 @@ class _TransferScreenState extends State<TransferScreen> {
                   child: Text(
                     selectedBank == null
                         ? (_banks.isEmpty
-                            ? 'Loading banks...'
-                            : 'Search and select a bank')
+                              ? 'Loading banks...'
+                              : 'Search and select a bank')
                         : selectedBank['name'].toString(),
                     style: TextStyle(
                       color: selectedBank == null
@@ -793,13 +759,10 @@ class _TransferScreenState extends State<TransferScreen> {
 
             TextField(
               controller: _amountCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(
+              keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: 'Amount (NGN)',
-              ),
+              decoration: const InputDecoration(labelText: 'Amount (NGN)'),
             ),
 
             const SizedBox(height: 12),
@@ -821,9 +784,7 @@ class _TransferScreenState extends State<TransferScreen> {
                     ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Text('Send'),
               ),

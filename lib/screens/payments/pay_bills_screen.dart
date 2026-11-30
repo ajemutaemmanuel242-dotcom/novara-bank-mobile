@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 // Chrome / iOS simulator: localhost | Android emulator: 10.0.2.2 | Real phone: your PC IP / live URL
-const String _apiBase = 'http://localhost:5000/api';
+const String _apiBase = 'http://192.168.1.10:5000/api';
 
 class PayBillsScreen extends StatefulWidget {
   const PayBillsScreen({super.key});

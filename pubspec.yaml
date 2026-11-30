@@ -29,6 +29,16 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/images/novara_bank_logo.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/images/novara_bank_logo.png
+  adaptive_icon_foreground_inset: 16
 
 flutter:
   uses-material-design: true
@@ -37,3 +47,4 @@ flutter:
   assets:
     - assets/fonts/NotoSans-Regular
     - assets/fonts/NotoSans-Bold
+    - assets/images/novara_bank_logo.png

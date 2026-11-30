@@ -33,6 +33,30 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  String _friendlyNetworkError(Object error) {
+    final message = error.toString().toLowerCase();
+
+    if (message.contains('socketfailed') ||
+        message.contains('socketexception') ||
+        message.contains('failed host lookup') ||
+        message.contains('errno = 7') ||
+        message.contains('no address associated with hostname')) {
+      return 'No internet connection. Please check your internet connection and try again.';
+    }
+
+    if (message.contains('timeout') ||
+        message.contains('timed out')) {
+      return 'Connection timed out. Please check your internet connection and try again.';
+    }
+
+    if (message.contains('clientexception') ||
+        message.contains('connection refused')) {
+      return 'Unable to connect to Novara Bank. Please check your internet connection and try again.';
+    }
+
+    return error.toString().replaceFirst('Exception: ', '');
+  }
+
   // ============================================================
   // CUSTOMER LOGIN
   // ============================================================
@@ -60,10 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
         throw Exception('The server did not return an authentication token.');
       }
 
-      // ========================================================
       // REGISTER DEVICE FOR FIREBASE PUSH NOTIFICATIONS
-      // ========================================================
-
       unawaited(NotificationService.instance.registerDevice(token));
 
       setState(() => _isLoading = false);
@@ -75,10 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
 
-      // ========================================================
       // NAVIGATE TO HOME
-      // ========================================================
-
       Navigator.pushReplacementNamed(
         context,
         '/home',
@@ -89,11 +107,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
       setState(() => _isLoading = false);
 
-      String message = error.toString();
-      message = message.replaceFirst('Exception: ', '');
-
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
+        SnackBar(
+          content: Text(_friendlyNetworkError(error)),
+          backgroundColor: Colors.redAccent,
+        ),
       );
     }
   }
@@ -195,25 +213,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       autofillHints: const [AutofillHints.password],
                       style: const TextStyle(color: textColor),
                       onFieldSubmitted: (_) => _login(),
-                      decoration:
-                          _inputDecoration(
-                            hint: 'Enter your password',
-                            icon: Icons.lock_outline,
-                          ).copyWith(
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: Color(0xFF7B879C),
-                              ),
-                            ),
+                      decoration: _inputDecoration(
+                        hint: 'Enter your password',
+                        icon: Icons.lock_outline,
+                      ).copyWith(
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: const Color(0xFF7B879C),
                           ),
+                        ),
+                      ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Enter your password';
@@ -359,9 +376,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ============================================================
   // INPUT DECORATION
-  // ============================================================
 
   InputDecoration _inputDecoration({
     required String hint,

@@ -115,8 +115,100 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
         throw Exception(body['message'] ?? 'Airtime request failed');
       }
 
-      _showMessage(
-        body['message']?.toString() ?? 'Your airtime request was received.',
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE7F7EE),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_circle,
+                    color: Color(0xFF159957),
+                    size: 54,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Transaction Successful',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF071426),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Your airtime request was submitted successfully.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF7A8494),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F7FA),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    children: [
+                      _airtimeDetailRow('Network', network),
+                      const SizedBox(height: 14),
+                      _airtimeDetailRow('Phone number', phone),
+                      const SizedBox(height: 14),
+                      _airtimeDetailRow('Amount', '\u20A6${amount.toString()}'),
+                      const SizedBox(height: 14),
+                      _airtimeDetailRow('Status', 'Successful'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF071426),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'Done',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
 
       if (mounted) {
@@ -131,6 +223,35 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
     }
   }
 
+  Widget _airtimeDetailRow(String label, String value) {
+    final isSuccessful = label == 'Status' && value == 'Successful';
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF7A8494),
+            fontSize: 13,
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              color: isSuccessful
+                  ? const Color(0xFF159957)
+                  : const Color(0xFF071426),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
   void _showConfirmation() {
     FocusScope.of(context).unfocus();
 

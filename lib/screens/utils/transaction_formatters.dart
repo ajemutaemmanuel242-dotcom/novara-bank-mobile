@@ -4,18 +4,30 @@
 
 // Converts database transaction types into customer-friendly titles.
 
-String transactionTitle(String? type) {
+String transactionTitle(
+  String? type, {
+  String? senderName,
+  String? receiverName,
+}) {
   final value = (type ?? '').trim().toLowerCase();
+  final sender = (senderName ?? '').trim();
+  final receiver = (receiverName ?? '').trim();
 
   switch (value) {
     case 'external_transfer':
-      return 'Transfer to other bank';
+      return receiver.isNotEmpty
+          ? 'Transfer to $receiver'
+          : 'Transfer to other bank';
 
     case 'novara_transfer_out':
-      return 'Transfer to Novara account';
+      return receiver.isNotEmpty
+          ? 'Transfer to $receiver'
+          : 'Transfer to Novara account';
 
     case 'novara_transfer_in':
-      return 'Received from Novara account';
+      return sender.isNotEmpty
+          ? 'Transfer from $sender'
+          : 'Received from Novara account';
 
     case 'airtime_purchase':
       return 'Airtime purchase';

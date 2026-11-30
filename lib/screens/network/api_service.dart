@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class ApiService {
@@ -19,11 +18,7 @@ class ApiService {
       return _configuredBaseUrl;
     }
 
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-      return 'http://localhost:5000';
-    }
-
-    return 'http://10.0.2.2:5000';
+    return 'https://novara-bank-backend.onrender.com';
   }
 
   // ============================================================

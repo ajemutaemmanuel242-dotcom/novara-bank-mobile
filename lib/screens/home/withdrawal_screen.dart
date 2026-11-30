@@ -2,10 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-// Chrome / iOS simulator: localhost
-// Android emulator: 10.0.2.2
-// Real phone: your PC IP / live URL
-const String _apiBase = 'http://localhost:5000/api';
+const String _apiBase = 'http://192.168.1.10:5000/api';
 
 class WithdrawalScreen extends StatefulWidget {
   const WithdrawalScreen({super.key});
@@ -427,6 +424,67 @@ class _WithdrawalScreenState extends State<WithdrawalScreen> {
     ).whenComplete(pinController.dispose);
   }
 
+  // ---------------- SHOW SUCCESS CONFIRMATION ----------------
+
+  Future<void> _showWithdrawalSuccess() async {
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.check_circle,
+                color: Colors.green,
+                size: 65,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Request Submitted Successfully!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  color: navy,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Your withdrawal request has been received. '
+                'It will be processed after approval.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: navy,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Done'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   // ---------------- SUBMIT WITHDRAWAL ----------------
 
   Future<void> _submit() async {
@@ -486,38 +544,15 @@ class _WithdrawalScreenState extends State<WithdrawalScreen> {
         throw Exception(body['message'] ?? 'Withdrawal failed');
       }
 
-      _snack('Processing withdrawal...');
+      // The backend has accepted the withdrawal request.
+      // Do not wait here for administrator approval or payout.
 
-      final withdrawalId = body['withdrawal']['id'];
+      if (!mounted) return;
 
-      final status = await _waitForFinalStatus(withdrawalId);
+      await _showWithdrawalSuccess();
 
-      if (status == 'successful') {
-        _snack('Withdrawal successful');
-
-        if (mounted) {
-          Navigator.pop(context, true);
-        }
-      } else if (status == 'failed') {
-        _snack(
-          'Withdrawal failed. Your money has been returned.',
-        );
-      } else if (status == 'awaiting_approval') {
-        _snack(
-          'Withdrawal request is awaiting administrator approval.',
-        );
-      } else if (status == 'needs_review') {
-        _snack(
-          'Your withdrawal needs review. Please check your transactions or contact support.',
-        );
-      } else if (status == 'processing') {
-        _snack(
-          'Withdrawal approved and processing. Check your transactions for updates.',
-        );
-      } else {
-        _snack(
-          'Withdrawal is still processing. Check your transactions shortly.',
-        );
+      if (mounted) {
+        Navigator.pop(context, true);
       }
     } catch (error) {
       _snack(_clean(error));
@@ -526,63 +561,6 @@ class _WithdrawalScreenState extends State<WithdrawalScreen> {
         setState(() => _loading = false);
       }
     }
-  }
-
-  // ---------------- CHECK WITHDRAWAL STATUS ----------------
-
-  Future<String> _waitForFinalStatus(dynamic withdrawalId) async {
-    var observedStatus = 'pending';
-
-    for (var i = 0; i < 10; i++) {
-      await Future.delayed(const Duration(seconds: 3));
-
-      if (!mounted) return 'pending';
-
-      try {
-        final response = await http.get(
-          Uri.parse('$_apiBase/withdrawals/$withdrawalId'),
-          headers: _headers,
-        );
-
-        final body = _decode(response);
-
-        if (body['success'] == true) {
-          final withdrawal = body['withdrawal'];
-          if (withdrawal is Map) {
-            observedStatus = _statusForWithdrawal(
-              Map<String, dynamic>.from(withdrawal),
-            );
-            if (observedStatus != 'pending' &&
-                observedStatus != 'awaiting_approval') {
-              return observedStatus;
-            }
-          }
-        }
-      } catch (_) {
-        // Try again.
-      }
-    }
-
-    return observedStatus;
-  }
-
-  String _statusForWithdrawal(Map<String, dynamic> withdrawal) {
-    final status = (withdrawal['status'] ?? 'pending').toString().toLowerCase();
-    final approvalStatus =
-        (withdrawal['approval_status'] ?? '').toString().toLowerCase();
-    final providerState =
-        (withdrawal['provider_state'] ?? '').toString().toLowerCase();
-
-    if (approvalStatus == 'rejected' || status == 'failed' || providerState == 'failed') {
-      return 'failed';
-    }
-    if (status == 'successful' || providerState == 'completed') {
-      return 'successful';
-    }
-    if (providerState == 'needs_review') return 'needs_review';
-    if (approvalStatus == 'approved') return 'processing';
-    if (approvalStatus == 'pending') return 'awaiting_approval';
-    return status;
   }
 
   // ---------------- SCREEN ----------------
@@ -798,8 +776,9 @@ class _WithdrawalScreenState extends State<WithdrawalScreen> {
                     Expanded(
                       child: Text(
                         'Check the account name above before you continue. '
-                        'Withdrawals cannot be cancelled once submitted. '
-                        'If a payout fails, your money is returned automatically.',
+                        'Your withdrawal request will be processed after approval. '
+                        'If a payout fails, your money is returned according to '
+                        'the withdrawal processing rules.',
                         style: TextStyle(
                           color: Color(0xFF6E572B),
                           fontSize: 12,
@@ -853,16 +832,14 @@ class _WithdrawalScreenState extends State<WithdrawalScreen> {
   // ---------------- REUSABLE DESIGN ----------------
 
   Widget _label(String text) {
-    return const SizedBox.shrink().key == null
-        ? Text(
-            text,
-            style: const TextStyle(
-              color: navy,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          )
-        : const SizedBox.shrink();
+    return Text(
+      text,
+      style: const TextStyle(
+        color: navy,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+    );
   }
 
   InputDecoration _inputDecoration({

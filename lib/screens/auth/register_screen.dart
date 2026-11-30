@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../network/api_service.dart';
 
@@ -47,16 +50,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError
-              ? Colors.red.shade700
-              : Colors.green.shade700,
+          backgroundColor:
+              isError ? Colors.red.shade700 : Colors.green.shade700,
           behavior: SnackBarBehavior.floating,
         ),
       );
   }
 
   String _cleanPhone(String phone) {
-    return phone.trim().replaceAll(RegExp(r'\s+'), '');
+    return phone.trim();
+  }
+
+  String _friendlyNetworkError(Object error) {
+    final message = error.toString().toLowerCase();
+
+    if (message.contains('socketfailed') ||
+        message.contains('socketexception') ||
+        message.contains('failed host lookup') ||
+        message.contains('errno = 7') ||
+        message.contains('no address associated with hostname')) {
+      return 'No internet connection. Please check your internet connection and try again.';
+    }
+
+    if (message.contains('timeout') ||
+        message.contains('timed out')) {
+      return 'Connection timed out. Please check your internet connection and try again.';
+    }
+
+    if (message.contains('clientexception') ||
+        message.contains('connection refused')) {
+      return 'Unable to connect to Novara Bank. Please check your internet connection and try again.';
+    }
+
+    return error
+        .toString()
+        .replaceFirst('Exception: ', '');
   }
 
   Future<void> _register() async {
@@ -67,7 +95,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_acceptedTerms) {
-      _showMessage('Please accept the Terms and Conditions.', isError: true);
+      _showMessage(
+        'Please accept the Terms and Conditions.',
+        isError: true,
+      );
       return;
     }
 
@@ -107,13 +138,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await Navigator.pushNamed(
         context,
         '/otp-verification',
-        arguments: {'name': name, 'email': email, 'phone': phone},
+        arguments: {
+          'name': name,
+          'email': email,
+          'phone': phone,
+        },
       );
     } catch (error) {
       if (!mounted) return;
 
       _showMessage(
-        error.toString().replaceFirst('Exception: ', ''),
+        _friendlyNetworkError(error),
         isError: true,
       );
     } finally {
@@ -213,21 +248,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     _buildField(
                       label: 'Phone number',
-                      hint: 'e.g. 08012345678',
+                      hint: 'Enter 11-digit phone number',
                       controller: _phoneController,
                       icon: Icons.phone_outlined,
-                      keyboardType: TextInputType.phone,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(11),
+                      ],
                       validator: (value) {
                         final phone = (value ?? '').trim();
 
-                        if (!RegExp(r'^[+0-9()\-\s]{7,20}$').hasMatch(phone)) {
-                          return 'Enter a valid phone number';
-                        }
-
-                        final digits = phone.replaceAll(RegExp(r'\D'), '');
-
-                        if (digits.length < 7 || digits.length > 15) {
-                          return 'Phone number must contain 7–15 digits';
+                        if (!RegExp(r'^[0-9]{11}$').hasMatch(phone)) {
+                          return 'Phone number must contain exactly 11 digits';
                         }
 
                         return null;
@@ -334,9 +367,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor: primaryColor.withValues(
-                            alpha: 0.6,
-                          ),
+                          disabledBackgroundColor:
+                              primaryColor.withValues(alpha: 0.6),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
@@ -422,6 +454,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     TextInputType keyboardType = TextInputType.text,
     bool obscureText = false,
     Widget? suffix,
+    List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
   }) {
     return Column(
@@ -442,6 +475,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           controller: controller,
           keyboardType: keyboardType,
           obscureText: obscureText,
+          inputFormatters: inputFormatters,
           validator: validator,
           enabled: !_isLoading,
           autocorrect: false,
@@ -452,7 +486,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             suffixIcon: suffix,
             filled: true,
             fillColor: Colors.white,
-            hintStyle: const TextStyle(color: Color(0xFFA1A9B8), fontSize: 14),
+            hintStyle: const TextStyle(
+              color: Color(0xFFA1A9B8),
+              fontSize: 14,
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 17,
@@ -475,7 +512,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+              borderSide: const BorderSide(
+                color: Colors.red,
+                width: 1.5,
+              ),
             ),
           ),
         ),

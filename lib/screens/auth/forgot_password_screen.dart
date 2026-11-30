@@ -23,7 +23,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   // Chrome / iOS simulator: localhost
   // Android emulator: 10.0.2.2
-  static const String _apiBase = 'http://localhost:5000/api';
+  static const String _apiBase = 'https://novara-bank-backend.onrender.com/api';
 
   @override
   void dispose() {

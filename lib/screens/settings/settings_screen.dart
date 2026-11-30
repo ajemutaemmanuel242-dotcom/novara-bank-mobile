@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 // Chrome / iOS simulator: localhost | Android emulator: 10.0.2.2 | Real phone: your PC IP / live URL
-const String _apiBase = 'http://localhost:5000/api';
+const String _apiBase = 'https://novara-bank-backend.onrender.com/api';
 
 const Color _navy = Color(0xFF071426);
 const Color _gold = Color(0xFFD6B36A);

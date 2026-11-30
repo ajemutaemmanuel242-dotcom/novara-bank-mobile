@@ -9,6 +9,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
 import 'services/notification_service.dart';
 
+// Theme (light / dark mode)
+import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
+
 // Localization
 import 'l10n/locale_controller.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -100,6 +104,9 @@ Future<void> main() async {
   // Load saved application language.
   await LocaleController.instance.load();
 
+  // Load saved light / dark mode.
+  await ThemeController.init();
+
   // Start Novara Bank.
   runApp(const NovaraApp());
 
@@ -119,11 +126,20 @@ class NovaraApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: LocaleController.instance,
+      // Rebuild when the language OR the theme changes.
+      animation: Listenable.merge([
+        LocaleController.instance,
+        ThemeController.instance,
+      ]),
       builder: (context, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Novara Bank',
+
+          // Light / dark mode
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeController.instance.value,
 
           locale: LocaleController.instance.locale,
 

@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-// Chrome / iOS simulator: localhost
-// Android emulator: 10.0.2.2
-// Real phone: your PC IP / live URL
 const String _apiBase = 'http://localhost:5000/api';
 
 class DataScreen extends StatefulWidget {
@@ -33,7 +30,6 @@ class _DataScreenState extends State<DataScreen> {
   String? _token;
 
   bool _argumentsRead = false;
-
   int _requestVersion = 0;
 
   final Map<String, Color> _networkColors = {
@@ -42,11 +38,6 @@ class _DataScreenState extends State<DataScreen> {
     'Glo': const Color(0xFF159447),
     '9mobile': const Color(0xFF008C72),
   };
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void didChangeDependencies() {
@@ -102,6 +93,50 @@ class _DataScreenState extends State<DataScreen> {
     return plan['itemCode'].toString();
   }
 
+  // Removes a price embedded inside the plan name.
+  // This prevents the same amount appearing twice on a card.
+  String _displayPlanName(Map<String, dynamic> plan) {
+    String name = plan['name'].toString();
+
+    final pricePattern = RegExp(
+      r'(?:â‚¦|NGN)\s*[\d,]+(?:\.\d{1,2})?',
+      caseSensitive: false,
+    );
+
+    name = name.replaceAll(pricePattern, '');
+
+    final amount = plan['amount']?.toString() ?? '';
+
+    if (amount.isNotEmpty) {
+      final numericAmount = double.tryParse(
+        amount.replaceAll(',', ''),
+      );
+
+      if (numericAmount != null) {
+        final amountText = numericAmount == numericAmount.roundToDouble()
+            ? numericAmount.toInt().toString()
+            : numericAmount.toString();
+
+        final exactAmountPattern = RegExp(
+          r'(?<!\d)' +
+              RegExp.escape(amountText) +
+              r'(?:\.0+)?(?!\d)',
+        );
+
+        name = name.replaceAll(exactAmountPattern, '');
+      }
+    }
+
+    name = name
+        .replaceAll(RegExp(r'\(\s*\)'), '')
+        .replaceAll(RegExp(r'[-â€“|â€¢]\s*$'), '')
+        .replaceAll(RegExp(r'^\s*[-â€“|â€¢]\s*'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    return name.isEmpty ? 'Data Bundle' : name;
+  }
+
   Map<String, dynamic> _decode(http.Response response) {
     try {
       return jsonDecode(response.body) as Map<String, dynamic>;
@@ -133,7 +168,6 @@ class _DataScreenState extends State<DataScreen> {
       );
 
       final response = await http.get(uri);
-
       final body = _decode(response);
 
       if (response.statusCode != 200 || body['success'] != true) {
@@ -146,7 +180,7 @@ class _DataScreenState extends State<DataScreen> {
         throw Exception('Invalid data plans response from server.');
       }
 
-      final plans = (body['plans'] as List)
+      final receivedPlans = (body['plans'] as List)
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .where((plan) {
@@ -155,6 +189,17 @@ class _DataScreenState extends State<DataScreen> {
                 plan['name'] != null;
           })
           .toList();
+
+      final uniquePlans = <String, Map<String, dynamic>>{};
+
+      for (final plan in receivedPlans) {
+        uniquePlans.putIfAbsent(
+          plan['itemCode'].toString(),
+          () => plan,
+        );
+      }
+
+      final plans = uniquePlans.values.toList();
 
       if (!mounted ||
           requestVersion != _requestVersion ||
@@ -202,6 +247,8 @@ class _DataScreenState extends State<DataScreen> {
     required String phone,
     required String itemCode,
     required String pin,
+    required String bundleName,
+    required String amount,
   }) async {
     if (_token == null) {
       _showMessage(
@@ -239,9 +286,73 @@ class _DataScreenState extends State<DataScreen> {
         );
       }
 
-      _showMessage(
-        body['message']?.toString() ??
-            'Your data purchase was received.',
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE6F5EC),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_circle,
+                      color: Color(0xFF16834A),
+                      size: 52,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Transaction Successful',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Your data request was submitted successfully.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.black54,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  _dataDetailRow('Network', network),
+                  _dataDetailRow('Phone number', phone),
+                  _dataDetailRow('Bundle', bundleName),
+                  _dataDetailRow('Amount', '?$amount'),
+                  _dataDetailRow('Status', 'Successful'),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(dialogContext);
+                      },
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       );
 
       if (mounted) {
@@ -262,6 +373,31 @@ class _DataScreenState extends State<DataScreen> {
         });
       }
     }
+  }
+
+  Widget _dataDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: Colors.black54),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _onContinue() {
@@ -291,6 +427,8 @@ class _DataScreenState extends State<DataScreen> {
 
     final network = _network;
     final phone = _phoneController.text.trim();
+    final bundleName = _displayPlanName(plan);
+    final amount = plan['amount'].toString();
 
     final validity = plan['validity'];
 
@@ -302,9 +440,9 @@ class _DataScreenState extends State<DataScreen> {
           content: Text(
             'Network: $network\n'
             'Phone: $phone\n'
-            'Bundle: ${plan['name']}\n'
+            'Bundle: ${_displayPlanName(plan)}\n'
             '${validity != null ? 'Validity: $validity\n' : ''}'
-            'Amount: ₦${plan['amount']}\n\n'
+            'Amount: â‚¦${plan['amount']}\n\n'
             'The amount will be taken from your Novara balance. '
             'You will be asked for your transaction PIN next.',
           ),
@@ -328,6 +466,8 @@ class _DataScreenState extends State<DataScreen> {
                   phone: phone,
                   itemCode: plan['itemCode'].toString(),
                   pin: pin,
+                  bundleName: bundleName,
+                  amount: amount,
                 );
               },
               child: const Text('Confirm'),
@@ -357,14 +497,14 @@ class _DataScreenState extends State<DataScreen> {
             child: Container(
               margin: const EdgeInsets.only(right: 7),
               padding: const EdgeInsets.symmetric(
-                vertical: 13,
+                vertical: 11,
                 horizontal: 3,
               ),
               decoration: BoxDecoration(
                 color: selected
                     ? entry.value.withValues(alpha: 0.15)
                     : Colors.white,
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(13),
                 border: Border.all(
                   color: selected
                       ? entry.value
@@ -375,7 +515,7 @@ class _DataScreenState extends State<DataScreen> {
               child: Column(
                 children: [
                   CircleAvatar(
-                    radius: 19,
+                    radius: 17,
                     backgroundColor: entry.value,
                     child: Text(
                       entry.key == '9mobile' ? '9' : entry.key[0],
@@ -387,12 +527,12 @@ class _DataScreenState extends State<DataScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   FittedBox(
                     child: Text(
                       entry.key,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -421,7 +561,7 @@ class _DataScreenState extends State<DataScreen> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           children: [
@@ -463,101 +603,141 @@ class _DataScreenState extends State<DataScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount =
-            constraints.maxWidth >= 600 ? 4 : 3;
+        final crossAxisCount = constraints.maxWidth >= 760
+            ? 4
+            : constraints.maxWidth >= 520
+                ? 3
+                : 2;
 
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _currentPlans.length,
-          gridDelegate:
-              SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.85,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.05,
           ),
           itemBuilder: (context, index) {
             final plan = _currentPlans[index];
+            final selected = _selectedPlan == _planKey(plan);
 
-            final selected =
-                _selectedPlan == _planKey(plan);
+            final iconColor =
+                networkColor == const Color(0xFFFFC928)
+                    ? Colors.orange.shade800
+                    : networkColor;
 
-            return InkWell(
-              borderRadius: BorderRadius.circular(15),
-              onTap: () {
-                setState(() {
-                  _selectedPlan = _planKey(plan);
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? networkColor.withValues(alpha: 0.12)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
+            final validity = plan['validity']?.toString() ?? '';
+
+            return Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  setState(() {
+                    _selectedPlan = _planKey(plan);
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
                     color: selected
-                        ? networkColor
-                        : const Color(0xFFE5E8EF),
-                    width: selected ? 2 : 1,
+                        ? networkColor.withValues(alpha: 0.10)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: selected
+                          ? networkColor
+                          : const Color(0xFFE6EAF1),
+                      width: selected ? 2 : 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: selected ? 0.07 : 0.035,
+                        ),
+                        blurRadius: selected ? 12 : 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.wifi_rounded,
-                      color: networkColor == const Color(0xFFFFC928)
-                          ? Colors.orange.shade800
-                          : networkColor,
-                      size: 25,
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      plan['name'].toString(),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            height: 34,
+                            width: 34,
+                            decoration: BoxDecoration(
+                              color: networkColor.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Icon(
+                              Icons.wifi_rounded,
+                              color: iconColor,
+                              size: 20,
+                            ),
+                          ),
+                          if (selected)
+                            Icon(
+                              Icons.check_circle_rounded,
+                              color: iconColor,
+                              size: 22,
+                            )
+                          else
+                            const Icon(
+                              Icons.circle_outlined,
+                              color: Color(0xFFD8DEE9),
+                              size: 21,
+                            ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 7),
-                    FittedBox(
-                      child: Text(
-                        '₦${plan['amount']}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: Color(0xFF244A9B),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    if (selected)
-                      const Text(
-                        'Selected ✓',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF3157A4),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      )
-                    else
+                      const Spacer(),
                       Text(
-                        plan['validity']?.toString() ?? '',
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
+                        _displayPlanName(plan),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF7A8292),
+                          fontSize: 13,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF172033),
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 7),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '\u20A6${plan['amount']}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF244A9B),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        selected ? 'Selected' : validity,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: selected
+                              ? const Color(0xFF244A9B)
+                              : const Color(0xFF7A8292),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -566,7 +746,6 @@ class _DataScreenState extends State<DataScreen> {
       },
     );
   }
-
   @override
   Widget build(BuildContext context) {
     final networkColor = _networkColors[_network]!;
@@ -591,7 +770,7 @@ class _DataScreenState extends State<DataScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               Container(
-                padding: const EdgeInsets.all(22),
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [
@@ -599,7 +778,7 @@ class _DataScreenState extends State<DataScreen> {
                       Color(0xFF4569B4),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -607,29 +786,30 @@ class _DataScreenState extends State<DataScreen> {
                     Icon(
                       Icons.wifi_rounded,
                       color: Colors.white,
-                      size: 32,
+                      size: 28,
                     ),
-                    SizedBox(height: 14),
+                    SizedBox(height: 11),
                     Text(
                       'Find your perfect data plan',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    SizedBox(height: 7),
                     Text(
                       'Choose a network, select a bundle and stay connected.',
                       style: TextStyle(
                         color: Colors.white70,
+                        fontSize: 13,
                       ),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 23),
 
               const Text(
                 'Mobile network',
@@ -639,11 +819,11 @@ class _DataScreenState extends State<DataScreen> {
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 11),
 
               _buildNetworkSelector(),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 23),
 
               const Text(
                 'Phone number',
@@ -653,7 +833,7 @@ class _DataScreenState extends State<DataScreen> {
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 11),
 
               TextFormField(
                 controller: _phoneController,
@@ -685,7 +865,7 @@ class _DataScreenState extends State<DataScreen> {
                 },
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 23),
 
               const Text(
                 'Choose duration',
@@ -695,7 +875,7 @@ class _DataScreenState extends State<DataScreen> {
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 11),
 
               Wrap(
                 spacing: 9,
@@ -716,11 +896,10 @@ class _DataScreenState extends State<DataScreen> {
                 }).toList(),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 19),
 
               Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
                     'Available bundles',
@@ -739,22 +918,20 @@ class _DataScreenState extends State<DataScreen> {
                 ],
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 11),
 
               _buildPlanGrid(networkColor),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 24),
 
               SizedBox(
                 height: 54,
                 child: ElevatedButton(
-                  onPressed:
-                      _isProcessing ? null : _onContinue,
+                  onPressed: _isProcessing ? null : _onContinue,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF244A9B),
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        Colors.grey.shade400,
+                    disabledBackgroundColor: Colors.grey.shade400,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -858,7 +1035,7 @@ class _PinDialogState extends State<_PinDialog> {
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
           counterText: '',
-          hintText: '••••',
+          hintText: 'â€¢â€¢â€¢â€¢',
           errorText: _error,
         ),
       ),

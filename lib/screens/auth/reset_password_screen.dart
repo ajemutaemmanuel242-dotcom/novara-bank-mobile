@@ -29,7 +29,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   static const Color primaryColor = Color(0xFF1646D8);
   static const Color backgroundColor = Color(0xFFF5F7FC);
 
-  static const String _apiBase = 'http://localhost:5000/api';
+  static const String _apiBase = 'https://novara-bank-backend.onrender.com/api';
 
   @override
   void dispose() {

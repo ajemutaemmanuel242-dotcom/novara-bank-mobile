@@ -6,14 +6,10 @@ import '../utils/transaction_formatters.dart';
 class TransactionsScreen extends StatefulWidget {
   final String? token;
 
-  const TransactionsScreen({
-    super.key,
-    required this.token,
-  });
+  const TransactionsScreen({super.key, required this.token});
 
   @override
-  State<TransactionsScreen> createState() =>
-      _TransactionsScreenState();
+  State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
@@ -54,9 +50,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   // DATA
   // ============================================================
 
-  List<Map<String, dynamic>> _parse(
-    Map<String, dynamic> response,
-  ) {
+  List<Map<String, dynamic>> _parse(Map<String, dynamic> response) {
     final raw = response['transactions'];
     final List<Map<String, dynamic>> list = [];
 
@@ -79,8 +73,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
       setState(() {
         _loading = false;
-        _error =
-            'Your login session is missing. Please log in again.';
+        _error = 'Your login session is missing. Please log in again.';
       });
 
       return;
@@ -113,10 +106,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
       setState(() {
         _loading = false;
-        _error = error.toString().replaceFirst(
-              'Exception: ',
-              '',
-            );
+        _error = error.toString().replaceFirst('Exception: ', '');
       });
     }
   }
@@ -155,12 +145,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            error.toString().replaceFirst(
-                  'Exception: ',
-                  '',
-                ),
-          ),
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -196,8 +181,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       (match) => ',',
     );
 
-    final code =
-        (currency ?? 'NGN').toString().trim().toUpperCase();
+    final code = (currency ?? 'NGN').toString().trim().toUpperCase();
 
     String symbol;
 
@@ -222,8 +206,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   String _date(dynamic value) {
-    final parsed =
-        DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    final parsed = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
 
     if (parsed == null) return 'Unknown date';
 
@@ -314,35 +297,27 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   // ============================================================
 
   void _showDetails(Map<String, dynamic> item) {
-    final type =
-        (item['transaction_type'] ?? '').toString();
+    final type = (item['transaction_type'] ?? '').toString();
 
-    final status =
-        (item['status'] ?? '').toString();
+    final status = (item['customer_status'] ?? item['status'] ?? '').toString();
 
     final description = _description(item);
 
-    final recipient =
-        (item['recipient_account_number'] ?? '').toString().trim();
+    final recipient = (item['recipient_account_number'] ?? '')
+        .toString()
+        .trim();
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              22,
-              14,
-              22,
-              24,
-            ),
+            padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -368,9 +343,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           height: 58,
                           width: 58,
                           decoration: BoxDecoration(
-                            color: _typeColor(type).withValues(
-                              alpha: 0.1,
-                            ),
+                            color: _typeColor(type).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(18),
                           ),
                           child: Icon(
@@ -383,10 +356,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         const SizedBox(height: 14),
 
                         Text(
-                          _money(
-                            item['amount'],
-                            item['currency'],
-                          ),
+                          _money(item['amount'], item['currency']),
                           style: const TextStyle(
                             color: textDark,
                             fontSize: 26,
@@ -397,11 +367,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         const SizedBox(height: 6),
 
                         Text(
-                          transactionTitle(type),
-                          style: const TextStyle(
-                            color: textGrey,
-                            fontSize: 13,
+                          transactionTitle(
+                            type,
+                            senderName: item['sender_name']?.toString(),
+                            receiverName: item['receiver_name']?.toString(),
                           ),
+                          style: const TextStyle(color: textGrey, fontSize: 13),
                         ),
                       ],
                     ),
@@ -417,10 +388,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     valueColor: _statusColor(status),
                   ),
 
-                  _detailRow(
-                    'Date',
-                    _date(item['created_at']),
-                  ),
+                  _detailRow('Date', _date(item['created_at'])),
 
                   _detailRow(
                     'Reference',
@@ -428,16 +396,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   ),
 
                   if (description.isNotEmpty)
-                    _detailRow(
-                      'Description',
-                      description,
-                    ),
+                    _detailRow('Description', description),
 
                   if (recipient.isNotEmpty)
-                    _detailRow(
-                      'Recipient account',
-                      recipient,
-                    ),
+                    _detailRow('Recipient account', recipient),
                 ],
               ),
             ),
@@ -447,11 +409,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  Widget _detailRow(
-    String label,
-    String value, {
-    Color? valueColor,
-  }) {
+  Widget _detailRow(String label, String value, {Color? valueColor}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
@@ -461,10 +419,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(
-                color: textGrey,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: textGrey, fontSize: 12),
             ),
           ),
 
@@ -489,11 +444,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   // ============================================================
 
   Widget _buildItem(Map<String, dynamic> item) {
-    final type =
-        (item['transaction_type'] ?? '').toString();
+    final type = (item['transaction_type'] ?? '').toString();
 
-    final status =
-        (item['status'] ?? '').toString();
+    final status = (item['customer_status'] ?? item['status'] ?? '').toString();
 
     final description = _description(item);
 
@@ -519,11 +472,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(
-                _typeIcon(type),
-                color: color,
-                size: 23,
-              ),
+              child: Icon(_typeIcon(type), color: color, size: 23),
             ),
 
             const SizedBox(width: 13),
@@ -533,7 +482,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    transactionTitle(type),
+                    transactionTitle(
+                      type,
+                      senderName: item['sender_name']?.toString(),
+                      receiverName: item['receiver_name']?.toString(),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -562,10 +515,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
                   Text(
                     _date(item['created_at']),
-                    style: const TextStyle(
-                      color: textGrey,
-                      fontSize: 10,
-                    ),
+                    style: const TextStyle(color: textGrey, fontSize: 10),
                   ),
                 ],
               ),
@@ -577,10 +527,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  _money(
-                    item['amount'],
-                    item['currency'],
-                  ),
+                  _money(item['amount'], item['currency']),
                   style: const TextStyle(
                     color: textDark,
                     fontSize: 13,
@@ -617,11 +564,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       children: const [
         SizedBox(height: 90),
 
-        Icon(
-          Icons.receipt_long_rounded,
-          color: textGrey,
-          size: 52,
-        ),
+        Icon(Icons.receipt_long_rounded, color: textGrey, size: 52),
 
         SizedBox(height: 16),
 
@@ -640,10 +583,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         Text(
           'Your transaction history will appear here.',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color: textGrey,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: textGrey, fontSize: 12),
         ),
       ],
     );
@@ -671,9 +611,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             Text(
               _error ?? 'Something went wrong.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: textDark,
-              ),
+              style: const TextStyle(color: textDark),
             ),
 
             const SizedBox(height: 15),
@@ -706,12 +644,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return ListView.builder(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        30,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
       itemCount: _items.length + (showFooter ? 1 : 0),
       itemBuilder: (context, index) {
         if (index >= _items.length) {
@@ -746,10 +679,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       appBar: AppBar(
         title: const Text(
           'Transactions',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
         backgroundColor: background,
         foregroundColor: textDark,
@@ -757,18 +687,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(
-                child: CircularProgressIndicator(
-                  color: primary,
-                ),
-              )
+            ? const Center(child: CircularProgressIndicator(color: primary))
             : _error != null && _items.isEmpty
-                ? _buildError()
-                : RefreshIndicator(
-                    onRefresh: () => _load(refresh: true),
-                    color: primary,
-                    child: _buildList(),
-                  ),
+            ? _buildError()
+            : RefreshIndicator(
+                onRefresh: () => _load(refresh: true),
+                color: primary,
+                child: _buildList(),
+              ),
       ),
     );
   }
